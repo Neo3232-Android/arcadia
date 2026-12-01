@@ -258,12 +258,24 @@ export async function mountGame(id, ctx, query = new URLSearchParams()) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     input = createInput({ canvas, bindings: save.settings.bindings || {} });
     game = factory();
+    // HUD clock: prefer the game's own run clock (active play only) over the
+    // shell's wall clock, which also counts title-screen time. Polled at
+    // ~4 Hz; falls back to the wall clock when a game reports no duration.
+    let hudSyncTick = 0;
+    let gameTimeSec = null;
     loop = createLoop({
       canvas,
       update: (dt) => {
         if (game) { try { game.update(dt); } catch (e) { console.error('[game] update', e); } }
         elapsedSec += dt;
-        hudTime.textContent = fmtTime(elapsedSec);
+        hudSyncTick++;
+        if (hudSyncTick % 15 === 0 && game && typeof game.getRunSummary === 'function') {
+          try {
+            const gs = game.getRunSummary();
+            if (gs && Number.isFinite(gs.durationSec)) gameTimeSec = gs.durationSec;
+          } catch (e) { /* keep previous value */ }
+        }
+        hudTime.textContent = fmtTime(gameTimeSec !== null ? gameTimeSec : elapsedSec);
         if (input) input.endFrame();
       },
       render: () => { if (game) { try { game.render(); } catch (e) { /* ignore */ } } },
@@ -273,6 +285,7 @@ export async function mountGame(id, ctx, query = new URLSearchParams()) {
     const rng = makeRng(seed);
     runStart = Date.now();
     elapsedSec = 0;
+    gameTimeSec = null;
 
     const callbacks = {
       onEvent: (evt) => {

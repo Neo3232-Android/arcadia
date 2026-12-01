@@ -486,10 +486,10 @@ export default function createGame() {
     if (S.score > (blob.bestAct || 0)) blob.bestAct = S.act;
     S.xpEarned = Math.floor(S.score / 50) + S.nodesCleared * 20 + (won ? 200 : 0);
     S.shardsEarned = Math.floor(S.score / 400) + S.nodesCleared * 5 + (won ? 50 : 0);
+    // Awards + run recording are owned by the shell (gamepage endRun),
+    // which reads getRunSummary() — the game must not award/record itself
+    // or XP/Shards/runs get counted twice.
     try {
-      if (opt.callbacks.addXP) opt.callbacks.addXP(S.xpEarned);
-      if (opt.callbacks.addShards) opt.callbacks.addShards(S.shardsEarned);
-      if (opt.callbacks.recordRun) opt.callbacks.recordRun({ gameId: 'breaker', score: S.score, seed: opt.seed, date: Date.now(), won });
       if (won && opt.callbacks.onVictory) opt.callbacks.onVictory(getRunSummary());
       if (!won && opt.callbacks.onGameOver) opt.callbacks.onGameOver(getRunSummary());
     } catch (e) {}

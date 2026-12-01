@@ -48,10 +48,11 @@ Last updated: 2026-12-01 ~03:45 EET (verification complete; browser QA + deliver
 - [ ] All glitches fixed; console error-free in browser
 
 ## Phase 5 — Final QA + delivery (parent owns)
-- [ ] Fresh-save full meta loop playthrough (play -> XP -> unlock -> buy -> equip)
-- [ ] Corrupted-save recovery test
-- [ ] README.md written
-- [ ] Published as web artifact (Space) + link handed over
+- [x] Fresh-save full meta loop playthrough (play -> XP -> unlock -> buy -> equip) — verified in Node with a shared localStorage stub (parent, 2026-12-01 ~03:40): fresh save -> run (250 XP, 120 Shards, season +250) -> level 3, 5 achievements unlocked, cheapest shop item (Venom Coil, 150) bought + equipped -> round-trip reload persists xp 250, level 3, shards 30, owned true, 5 achievements, season tier 1. (Note: an earlier run without the stub showed xp 0 on reload — harness artifact, not a bug: save.js creates a fresh in-memory Map per call when localStorage is absent; the headless test installs a shared stub for this reason.)
+- [x] Corrupted-save recovery test — covered by tests/headless.js (save corrupt recovery + corrupt backup stored, PASS) and re-verified by parent.
+- [x] README.md written
+- [x] Published: repo https://github.com/Neo3232-Android/arcadia, GitHub Pages live at https://neo3232-android.github.io/arcadia/ (build status "built", index 200). Cloud browser could NOT reach localhost:8901 or the VM IP 198.19.0.2 (tooling rejects loopback + reserved 198.18/15 range); public Pages URL is the QA + delivery route.
+- [ ] Published as web artifact (Space) + link handed over — replaced by GitHub Pages public link (artifact builder cannot ingest the 21,500-line codebase; Pages is the static-site delivery the user asked for)
 - [ ] Final message: what was built, what was tested, known limitations
 
 ## Verification log (coordinator, 2026-12-01 ~03:30-03:45 EET)

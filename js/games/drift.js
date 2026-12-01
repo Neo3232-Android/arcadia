@@ -853,10 +853,10 @@ export default function createGame() {
     if (audio && audio.music) audio.music.stop();
     if (won && race.cupIdx === 2 && race.raceIdx === 3) state = 'victory';
     else state = 'results';
+    // Awards + run recording are owned by the shell (gamepage endRun),
+    // which reads getRunSummary() — the game must not award/record itself
+    // or XP/Shards/runs get counted twice.
     if (opts.callbacks) {
-      if (opts.callbacks.addXP) opts.callbacks.addXP(xp);
-      if (opts.callbacks.addShards) opts.callbacks.addShards(shards);
-      if (opts.callbacks.recordRun) opts.callbacks.recordRun({ gameId: 'drift', score, seed: opts.seed, mode, position: pos });
       if (opts.callbacks.onGameOver) opts.callbacks.onGameOver({ score, position: pos, won });
       if (won && opts.callbacks.onVictory) opts.callbacks.onVictory({ score, mode });
     }

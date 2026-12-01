@@ -11,9 +11,16 @@ export function recordPlaytime(save, seconds) {
   }
 }
 
+// Coerce to a finite number — a game must never be able to store NaN
+// (e.g. by passing an object) in the leaderboard or run history.
+function cleanScore(score) {
+  const n = Number(score);
+  return Number.isFinite(n) ? Math.round(n) : 0;
+}
+
 export function addLeaderboard(save, modeKey, name, score) {
   const board = save.meta.leaderboards[modeKey] || [];
-  board.push({ name, score: Math.round(score), date: todayStr() });
+  board.push({ name, score: cleanScore(score), date: todayStr() });
   board.sort((a, b) => b.score - a.score);
   save.meta.leaderboards[modeKey] = board.slice(0, 10);
   return save.meta.leaderboards[modeKey];
@@ -25,6 +32,7 @@ export function getLeaderboard(save, modeKey) {
 
 // Record a finished run. Returns the updated per-game record.
 export function recordRun(save, gameId, score, opts = {}) {
+  score = cleanScore(score);
   const { durationSec = 0, victory = false, seed = '' } = opts;
   const st = save.meta.stats;
   st.runs = (st.runs || 0) + 1;
@@ -33,14 +41,14 @@ export function recordRun(save, gameId, score, opts = {}) {
   pg.runs += 1;
   pg.time = (pg.time || 0) + Math.round(durationSec);
   const isPB = score > (pg.best || 0);
-  if (isPB) pg.best = Math.round(score);
+  if (isPB) pg.best = score;
   // games played today (for "play all 10 in a day")
   st.gamesToday = st.gamesToday || {};
   const today = todayStr();
   if (st.gamesToday.date !== today) st.gamesToday = { date: today, games: [] };
   if (!st.gamesToday.games.includes(gameId)) st.gamesToday.games.push(gameId);
   // run history (newest first, cap 50)
-  save.meta.runHistory.unshift({ gameId, score: Math.round(score), seed, date: today, victory });
+  save.meta.runHistory.unshift({ gameId, score, seed, date: today, victory });
   if (save.meta.runHistory.length > 50) save.meta.runHistory.length = 50;
   // leaderboard per game
   addLeaderboard(save, gameId, 'You', score);

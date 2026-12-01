@@ -61,7 +61,7 @@ for (const g of GAMES) {
 const META_ACHIEVEMENTS = [
   A('meta-first-run', 'meta', 'Welcome to ARCADIA', 'Finish your first run.', 'Common', (s) => totalRuns(s) >= 1),
   A('meta-10-runs', 'meta', 'Getting Warmed Up', 'Finish 10 runs.', 'Common', (s) => totalRuns(s) >= 10),
-  A('meta-50-runs', 'meta', 'Arcade Regular', 'Finish 50 runs.', 'Rare', (s) => totalRuns(s) >= 50),
+  A('meta-50-runs', 'meta', 'Marathon Runner', 'Finish 50 runs.', 'Rare', (s) => totalRuns(s) >= 50),
   A('meta-100-runs', 'meta', 'Century Club', 'Finish 100 runs.', 'Epic', (s) => totalRuns(s) >= 100),
   A('meta-250-runs', 'meta', 'Arcade Addict', 'Finish 250 runs.', 'Legendary', (s) => totalRuns(s) >= 250),
   A('meta-level-10', 'meta', 'Rising Star', 'Reach level 10.', 'Rare', (s) => level(s) >= 10),

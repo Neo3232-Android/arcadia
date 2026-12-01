@@ -161,8 +161,6 @@ export default function createGame() {
   function duck(v) { try { if (opt && opt.audio && opt.audio.duckMusic) opt.audio.duckMusic(v); } catch (e) {} }
   function toast(msg, type) { try { if (opt && opt.callbacks && opt.callbacks.onToast) opt.callbacks.onToast(msg, type || 'info'); } catch (e) {} }
   function emit(evt, payload) { try { if (opt && opt.callbacks && opt.callbacks.onEvent) opt.callbacks.onEvent(evt, payload); } catch (e) {} }
-  function addXP(n) { try { if (opt && opt.callbacks && opt.callbacks.addXP) opt.callbacks.addXP(n); } catch (e) {} }
-  function addShards(n) { try { if (opt && opt.callbacks && opt.callbacks.addShards) opt.callbacks.addShards(n); } catch (e) {} }
 
   function shipDef() { return SHIPS[S.shipIdx]; }
   function diffDef() { return DIFF[opt && opt.difficulty ? opt.difficulty : 'normal'] || DIFF.normal; }
@@ -427,11 +425,12 @@ export default function createGame() {
     const xp = 40 + S.stage * 20 + Math.floor(S.score / 1000);
     const shards = 5 + S.stage * 2;
     S.xpEarned += xp; S.shardsEarned += shards;
-    addXP(xp); addShards(shards);
+    // Awards + run recording are owned by the shell (gamepage endRun),
+    // which reads getRunSummary() at run end — no immediate award here,
+    // or stage-clear XP would be counted twice.
     sfx('victory');
     musicXfade('defender');
     S.stageClearInfo = { stage: S.stage, score: S.score, grazes: S.grazes, kills: S.kills, stageBonus, grazeBonus, noDeathBonus, credits, xp, shards, maxMult: S.maxMult };
-    try { if (opt && opt.callbacks && opt.callbacks.recordRun) opt.callbacks.recordRun({ gameId: 'defender', score: S.score, stage: S.stage, seed: opt ? opt.seed : 0, won: S.stage >= 5 }); } catch (e) {}
     if (S.stage >= 5) {
       S.screen = 'victory';
       emit('victory', { score: S.score });
@@ -450,10 +449,9 @@ export default function createGame() {
     blob.runs = (blob.runs || 0) + 1; blob.kills = (blob.kills || 0) + S.kills;
     if (S.score > (blob.bestScore || 0)) blob.bestScore = S.score;
     const xp = 15 + Math.floor(S.score / 2000);
-    S.xpEarned += xp; addXP(xp);
+    S.xpEarned += xp;
     sfx('defeat'); musicStop();
     if (particles) particles.burst(P.x, P.y, { count: 40, color: ['#f87171', '#fbbf24', '#fff'], speed: 280, life: 1, size: 4 });
-    try { if (opt && opt.callbacks && opt.callbacks.recordRun) opt.callbacks.recordRun({ gameId: 'defender', score: S.score, stage: S.stage, seed: opt ? opt.seed : 0, won: false }); } catch (e) {}
     emit('gameOver', { score: S.score, stage: S.stage });
     try { if (opt && opt.callbacks && opt.callbacks.onGameOver) opt.callbacks.onGameOver(getRunSummary()); } catch (e) {}
   }

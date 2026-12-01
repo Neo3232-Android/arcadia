@@ -754,11 +754,9 @@ export default function createGame() {
     const xp = cleared ? 15 + Math.round(acc / 5) + (fc ? 10 : 0) + (ap ? 15 : 0) : 5;
     const shards = cleared ? Math.min(20, Math.round(S.score / 8000)) + (fc ? 5 : 0) : 0;
     S.xpEarned = xp; S.shardsEarned = shards;
-    if (S.opts.callbacks) {
-      try { if (S.opts.callbacks.addXP) S.opts.callbacks.addXP(xp); } catch (e) { /* ignore */ }
-      try { if (S.opts.callbacks.addShards) S.opts.callbacks.addShards(shards); } catch (e) { /* ignore */ }
-      try { if (S.opts.callbacks.recordRun) S.opts.callbacks.recordRun({ gameId: 'beatfall', score: S.score, seed: S.track ? S.track.seed : S.opts.seed, date: Date.now(), grade, accuracy: acc }); } catch (e) { /* ignore */ }
-    }
+    // Awards + run recording are owned by the shell (gamepage endRun),
+    // which reads S.lastSummary — the game must not award/record itself
+    // or XP/Shards/runs get counted twice.
     S.lastSummary = {
       score: S.score, best: isBest ? S.score : (prevBest ? prevBest.score : S.score),
       xpEarned: xp, shardsEarned: shards,

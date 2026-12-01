@@ -413,9 +413,9 @@ export default function createGame() {
     if (!runOver) {
       runOver = true;
       const summary = getRunSummary();
-      try { if (opts.callbacks && opts.callbacks.addXP) opts.callbacks.addXP(summary.xpEarned); } catch (e) { /* noop */ }
-      try { if (opts.callbacks && opts.callbacks.addShards) opts.callbacks.addShards(summary.shardsEarned); } catch (e) { /* noop */ }
-      try { if (opts.callbacks && opts.callbacks.recordRun) opts.callbacks.recordRun({ gameId: 'serpent', score: S.score, seed, date: new Date().toISOString() }); } catch (e) { /* noop */ }
+      // Awards + run recording are owned by the shell (gamepage endRun),
+      // which reads this summary — the game must not award/record itself
+      // or XP/Shards/runs get counted twice.
       emit('runEnd', summary);
       try { if (opts.callbacks && opts.callbacks.onGameOver) opts.callbacks.onGameOver(summary); } catch (e) { /* noop */ }
     }
