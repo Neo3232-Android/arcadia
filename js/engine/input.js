@@ -131,6 +131,17 @@ export function createInput({ canvas, bindings = {} } = {}) {
     touchButton(name, down) {
       if (down) { if (!touchButtons.has(name)) touchBtnPressed.add(name); touchButtons.add(name); }
       else touchButtons.delete(name);
+      // Bridge: let games' existing keyboard logic respond to the shell's
+      // touch D-pad/buttons. Mirror the bound key code (and the Arrow key
+      // for directions) into the keyboard pressed/held sets, so a tap on
+      // the on-screen A button is indistinguishable from pressing its key.
+      const code = binds[name];
+      const extra = name === 'left' ? 'ArrowLeft' : name === 'right' ? 'ArrowRight' : name === 'up' ? 'ArrowUp' : name === 'down' ? 'ArrowDown' : null;
+      for (const c of [code, extra]) {
+        if (!c) continue;
+        if (down) { if (!keys.has(c)) pressedSet.add(c); keys.add(c); }
+        else keys.delete(c);
+      }
     },
     touchDown(name) { return touchButtons.has(name); },
     touchPressed(name) { return touchBtnPressed.has(name); },

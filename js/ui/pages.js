@@ -39,12 +39,18 @@ export function renderLanding(ctx) {
     <section class="hero panel" aria-label="Welcome to ARCADIA">
       <canvas id="hero-canvas" aria-hidden="true"></canvas>
       <div class="hero-inner">
+        <p class="hero-kicker">✦ 10 original games · free · offline · no ads</p>
         <h1>ARCADIA</h1>
         <p>Ten original arcade games. One profile. Shards, seasons, quests and achievements — all offline, all yours.</p>
         <div class="hero-actions">
           ${lastGame ? `<a class="btn btn-primary btn-lg" href="#/game/${lastGame.id}">▶ Continue: ${esc(lastGame.title)}</a>` : ''}
           <button class="btn btn-pink btn-lg" type="button" data-action="random">🎲 Random Game</button>
           <a class="btn btn-lg" href="#/season">Season Track</a>
+        </div>
+        <div class="hero-stats">
+          <span><b>10</b>games</span>
+          <span><b>81</b>achievements</span>
+          <span><b>50</b>season tiers</span>
         </div>
       </div>
     </section>
@@ -102,8 +108,8 @@ export function renderLanding(ctx) {
       if (session === 'medium' && !(g.session.includes('5') || g.session.includes('10') || g.session.includes('15'))) continue;
       if (session === 'long' && !g.session.includes('15') && !g.session.includes('20') && !g.session.includes('25')) continue;
       const pg = save.meta.stats.perGame[g.id] || {};
-      const card = el(`<article class="panel game-card" role="listitem">
-        <canvas data-game="${g.id}" width="288" height="120" aria-hidden="true"></canvas>
+      const card = el(`<article class="panel game-card" role="listitem" style="--game-color:${g.color}">
+        <canvas data-game="${g.id}" width="288" height="144" aria-hidden="true"></canvas>
         <div class="game-card-body">
           <h3 style="color:${g.color}">${esc(g.title)}</h3>
           <p class="tagline">${esc(g.tagline)}</p>
@@ -175,17 +181,26 @@ function featuredGameToday() {
 function startHero(canvas, save) {
   if (!canvas) return () => {};
   const ctx = canvas.getContext('2d');
-  const w = canvas.width = canvas.clientWidth || 800;
-  const h = canvas.height = 260;
-  const rng = makeRng(1337);
-  const stars = Array.from({ length: 120 }, () => ({
-    x: rng.range(0, w), y: rng.range(0, h), r: rng.range(0.6, 2.2),
-    c: rng.pick(['#22d3ee', '#f472b6', '#a3e635', '#fbbf24', '#a78bfa', '#ffffff']),
-    s: rng.range(0.2, 0.8), p: rng.range(0, Math.PI * 2),
-  }));
+  // Backing store follows the hero's real box — the canvas is an absolute
+  // background layer now, so its height is whatever the content needs
+  // (no fixed 260px). Re-size on window resize; same seed, same sky.
+  let w = 0, h = 0, stars = [];
+  function size() {
+    w = canvas.width = canvas.clientWidth || 800;
+    h = canvas.height = canvas.clientHeight || 260;
+    const rng = makeRng(1337);
+    stars = Array.from({ length: 120 }, () => ({
+      x: rng.range(0, w), y: rng.range(0, h), r: rng.range(0.6, 2.2),
+      c: rng.pick(['#22d3ee', '#f472b6', '#a3e635', '#fbbf24', '#a78bfa', '#ffffff']),
+      s: rng.range(0.2, 0.8), p: rng.range(0, Math.PI * 2),
+    }));
+  }
+  size();
+  window.addEventListener('resize', size);
+  const unlisten = () => window.removeEventListener('resize', size);
   if (reducedMotion(save)) {
     drawStars(ctx, stars, 0, w, h);
-    return () => {};
+    return unlisten;
   }
   let raf = 0; let t = 0;
   function frame() {
@@ -194,7 +209,7 @@ function startHero(canvas, save) {
     raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);
-  return () => cancelAnimationFrame(raf);
+  return () => { cancelAnimationFrame(raf); unlisten(); };
 }
 
 function drawStars(ctx, stars, t, w, h) {

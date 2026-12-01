@@ -1783,12 +1783,13 @@ export default function createGame() {
     ctx.fillStyle = '#cbd5e1'; ctx.font = '13px system-ui, sans-serif';
     ctx.fillText(f.blurb, 80, 466);
     const cols = ['', ''];
+    ctx.font = '12px system-ui, sans-serif';
     f.moves.forEach((m, i) => {
       const col = i % 2, row = Math.floor(i / 2);
       const x = 80 + col * 420, y = 490 + row * 18;
       if (y > 566) return;
       ctx.fillStyle = '#94a3b8';
-      ctx.fillText(`${m.name} — ${m.input === 'special1' ? 'QCF + Special' : m.input === 'special2' ? 'Charge ←, → + Special' : m.input}  •  ${m.startup}/${m.active}/${m.recovery}  •  ${m.damage} dmg`, x, y);
+      ctx.fillText(`${m.name} — ${m.input === 'special1' ? 'QCF + Special' : m.input === 'special2' ? 'Charge + Special' : m.input} • ${m.startup}/${m.active}/${m.recovery} • ${m.damage} dmg`, x, y);
     });
     ctx.textAlign = 'left';
   }

@@ -15,33 +15,33 @@ import { makeRng, hashSeed } from '../engine/rng.js';
 const ROSTER = [
   { key: 'sniper', name: 'Vera Kross', personality: 'Sniper', color: '#22d3ee',
     reactionMs: 170, errorRate: 0.06, speed: 520,
-    tell: 'Glows before a corner shot', blurb: 'Precise corner shots. Watch the glow.' },
+    tell: 'Glows, then corner shot', blurb: 'Precise corner shots. Watch the glow.' },
   { key: 'defender', name: 'Otto Braun', personality: 'Defender', color: '#a3e635',
     reactionMs: 240, errorRate: 0.02, speed: 380,
-    tell: 'Never rushes — waits at centre', blurb: 'Rarely misses. Outlast him.' },
+    tell: 'Never rushes', blurb: 'Rarely misses. Outlast him.' },
   { key: 'trickster', name: 'Mina Fox', personality: 'Trickster', color: '#f472b6',
     reactionMs: 200, errorRate: 0.09, speed: 480,
-    tell: 'Fakes a spin, then flips it', blurb: 'Fake-outs and sudden spin changes.' },
+    tell: 'Fakes spins then flips', blurb: 'Fake-outs and sudden spin changes.' },
   { key: 'speedster', name: 'Jett Vale', personality: 'Speedster', color: '#fbbf24',
     reactionMs: 120, errorRate: 0.14, speed: 640,
-    tell: 'Darts wildly — leaves gaps', blurb: 'Very fast paddle, wild errors.' },
+    tell: 'Fast, leaves gaps', blurb: 'Very fast paddle, wild errors.' },
   { key: 'wall', name: 'Bram Stone', personality: 'Wall', color: '#94a3b8',
     reactionMs: 260, errorRate: 0.015, speed: 360,
-    tell: 'Returns everything, weak attack', blurb: 'A human wall. Weak attack, endless returns.' },
+    tell: 'Returns all, weak attack', blurb: 'A human wall. Weak attack, endless returns.' },
   { key: 'gambler', name: 'Lucky Reyes', personality: 'Gambler', color: '#a78bfa',
     reactionMs: 210, errorRate: 0.12, speed: 500,
-    tell: 'Random power shots — watch the wind-up', blurb: 'Rolls the dice on huge power shots.' },
+    tell: 'Bets on power shots', blurb: 'Rolls the dice on huge power shots.' },
   { key: 'stunner', name: 'Ivy Thorn', personality: 'Stunner', color: '#fb7185',
     reactionMs: 190, errorRate: 0.07, speed: 460,
-    tell: 'Heavy spin — the ball curves hard', blurb: 'Every return carries heavy spin.' },
+    tell: 'Spin bends the ball', blurb: 'Every return carries heavy spin.' },
   { key: 'phantom', name: 'Shade Null', personality: 'Phantom', color: '#67e8f9',
     reactionMs: 150, errorRate: 0.10, speed: 560,
-    tell: 'Blinks (teleports) on cooldown', blurb: 'Teleports her paddle. Bait the blink.' },
+    tell: 'Blinks on cooldown', blurb: 'Teleports her paddle. Bait the blink.' },
 ];
 
 const BOSS = { key: 'vex9', name: 'VEX-9', personality: 'Machine Boss', color: '#f87171',
   reactionMs: 110, errorRate: 0.05, speed: 620,
-  tell: 'Phases: calm, then faster with spin shots',
+  tell: 'Calm, then faster',
   blurb: 'A machine champion. Two phases — it gets faster and spinnier.' };
 
 // Deterministic opponent definition for testing / bracket seeding.
@@ -1038,7 +1038,8 @@ export default function createGame() {
       '   ·   Matches won: ' + S.matchesWon +
       (blob && blob.champion ? '   ·   🏆 CIRCUIT CHAMPION' : '');
     text(best, W / 2, 196 + items.length * 56 + 22, 15, '#fbbf24', 'center', 400);
-    text('W/S or stick to move · K for slow-mo (with perk) · Esc pauses · Seed: ' + ((opts && opts.seed) || 0), W / 2, H - 28, 13, '#64748b', 'center', 400);
+    text('W/S or stick to move · K for slow-mo (with perk) · Esc pauses', W / 2, H - 46, 13, '#64748b', 'center', 400);
+    text('Seed: ' + ((opts && opts.seed) || 0), W / 2, H - 26, 13, '#64748b', 'center', 400);
     ctx.restore();
   }
   function drawHowTo() {

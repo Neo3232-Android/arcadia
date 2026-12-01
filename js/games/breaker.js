@@ -1247,7 +1247,7 @@ export default function createGame() {
       ctx.globalAlpha = 1;
       ctx.fillStyle = col; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-      if (ball.stuck) text('CLICK / SPACE TO LAUNCH', ball.x, ball.y - 34, 12, '#fff');
+      if (ball.stuck) text('CLICK / SPACE TO LAUNCH', Math.max(80, Math.min(W - 80, ball.x)), ball.y - 34, 12, '#fff');
       ctx.restore();
     }
     // Touch stick hint.
@@ -1291,7 +1291,23 @@ export default function createGame() {
     }
     // Relic chips row.
     ctx.textAlign = 'left'; ctx.font = '12px system-ui, sans-serif'; ctx.fillStyle = '#cbd5e1';
-    ctx.fillText('Relics: ' + (S.relics.length ? S.relics.map((id) => (relicById(id) || {}).name).join(' • ') : 'none yet'), 16, H - 16);
+    // Relic chips row: truncate with a "+N more" count so a long run (12+
+    // relics) can't push the line off the right edge of the canvas.
+    const relicNames = S.relics.map((id) => (relicById(id) || {}).name);
+    let relicLine = 'Relics: ' + (relicNames.length ? relicNames.join(' • ') : 'none yet');
+    if (relicNames.length && ctx.measureText(relicLine).width > W - 32) {
+      const shown = [];
+      for (const n of relicNames) {
+        const rest = relicNames.length - shown.length - 1;
+        const trial = 'Relics: ' + [...shown, n].join(' • ') + (rest ? '  •  … +' + rest + ' more' : '');
+        if (ctx.measureText(trial).width > W - 32) break;
+        shown.push(n);
+      }
+      relicLine = shown.length
+        ? 'Relics: ' + shown.join(' • ') + '  •  … +' + (relicNames.length - shown.length) + ' more'
+        : 'Relics: … +' + relicNames.length + ' more';
+    }
+    ctx.fillText(relicLine, 16, H - 16);
     drawButtons();
   }
   function render() {

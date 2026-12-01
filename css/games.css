@@ -69,7 +69,33 @@ body.reduced-motion .spinner { animation: none; border-top-color: rgba(34, 211, 
 
 .touch-controls { display: none; gap: var(--sp-2); margin-top: var(--sp-3); justify-content: center; flex-wrap: wrap; }
 .touch-controls .btn { min-width: 64px; min-height: 48px; }
-@media (pointer: coarse) { .touch-controls { display: flex; } }
+@media (pointer: coarse) {
+  .touch-controls { display: flex; }
+  /* Sticky dock: the controls pin to the bottom of the viewport while the
+     game area scrolls, so you can always see the play area AND steer.
+     Solid background + border so page content never shows through them. */
+  .touch-controls {
+    position: sticky; bottom: 10px; z-index: 20;
+    background: var(--panel-solid);
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    border-radius: var(--r);
+    box-shadow: var(--shadow);
+    padding: var(--sp-2) var(--sp-2) calc(var(--sp-2) + env(safe-area-inset-bottom, 0px));
+  }
+  .touch-controls .btn { min-width: 72px; min-height: 56px; font-size: 1.15rem; }
+  .touch-controls .btn:active { transform: translateY(1px); }
+}
+/* Portrait phones: cap the canvas height so HUD + canvas + the sticky
+   controls fit the viewport together. The canvas keeps its aspect ratio
+   (width:auto + both max constraints), so this only ever shrinks it. */
+@media (pointer: coarse) and (orientation: portrait) {
+  .canvas-wrap canvas {
+    width: auto; max-width: 100%;
+    max-height: calc(100vh - 420px);
+    max-height: calc(100dvh - 420px);
+    margin: 0 auto;
+  }
+}
 
 @media (max-width: 900px) {
   .game-page { grid-template-columns: 1fr; }

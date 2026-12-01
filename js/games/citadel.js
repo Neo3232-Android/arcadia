@@ -13,13 +13,13 @@ export const GAME_ID = 'citadel';
 // ---------------------------------------------------------------------------
 export const MAPS = [
   {
-    id: 1, name: 'Greenwood Pass', desc: 'A single winding road through the forest.',
+    id: 1, name: 'Greenwood Pass', desc: 'Winding road through forest.',
     theme: { ground: '#1d3a24', ground2: '#22492c', path: '#8a6b45', pathEdge: '#6b5233', keep: '#fbbf24' },
     routes: [[[-1, 2], [17, 2], [17, 5], [6, 5], [6, 8], [24, 8]]],
     keep: [23, 8],
   },
   {
-    id: 2, name: 'Twin Forks', desc: 'The road splits — enemies come down both forks.',
+    id: 2, name: 'Twin Forks', desc: 'Two forks — enemies take both.',
     theme: { ground: '#26324a', ground2: '#2d3c58', path: '#7d6a4d', pathEdge: '#5f5138', keep: '#22d3ee' },
     routes: [
       [[-1, 5], [8, 5], [8, 2], [20, 2], [20, 5], [24, 5]],
@@ -28,7 +28,7 @@ export const MAPS = [
     keep: [23, 5],
   },
   {
-    id: 3, name: 'The Spiral', desc: 'A long spiral road to the heart of the citadel.',
+    id: 3, name: 'The Spiral', desc: 'A spiral road to the citadel.',
     theme: { ground: '#3a2430', ground2: '#462c3a', path: '#8a7a55', pathEdge: '#6b5e40', keep: '#f472b6' },
     routes: [[[-1, 1], [22, 1], [22, 9], [2, 9], [2, 3], [20, 3], [20, 7], [4, 7], [4, 5], [19, 5]]],
     keep: [19, 5],
@@ -1544,7 +1544,7 @@ export default function createGame() {
       this._rr(ctx, r.x, r.y, r.w, r.h, 10); ctx.stroke();
       this._text(ctx, n.name, r.x + r.w / 2, r.y + 24, 14, '#fff');
       this._text(ctx, n.desc, r.x + r.w / 2, r.y + 58, 11, '#cbd5e1', 'center', 600);
-      this._text(ctx, owned ? '✓ OWNED' : locked ? '🔒 needs ' + (TECH_NODES.find((x) => x.id === n.req) || {}).name : 'Cost: ' + n.cost + ' relic' + (n.cost > 1 ? 's' : ''), r.x + r.w / 2, r.y + 100, 12, owned ? '#a3e635' : locked ? '#f87171' : '#fbbf24', 'center', 700);
+      this._text(ctx, owned ? '✓ OWNED' : locked ? '🔒 ' + (TECH_NODES.find((x) => x.id === n.req) || {}).name : 'Cost: ' + n.cost + ' relic' + (n.cost > 1 ? 's' : ''), r.x + r.w / 2, r.y + 100, 12, owned ? '#a3e635' : locked ? '#f87171' : '#fbbf24', 'center', 700);
     }
     this._btn(ctx, this.ui.backBtn, '← BACK', '#94a3b8');
   };
@@ -1760,7 +1760,11 @@ export default function createGame() {
       : 'Wave ' + (this.waveIndex + 1) + ' / 10';
     this._text(ctx, waveLabel, 330, 24, 16, '#fff', 'left');
     const remaining = this.enemies.length + this.spawnQueue.length;
-    this._text(ctx, this.phase === 'wave' ? 'Enemies: ' + remaining : '— build phase —', 500, 24, 14, '#cbd5e1', 'left');
+    // The wave label grows with the wave number in endless mode, so place
+    // the enemy count after its measured width instead of at a fixed x.
+    ctx.font = '900 16px "Arial Black", system-ui, sans-serif';
+    const enemiesX = 330 + ctx.measureText(waveLabel).width + 18;
+    this._text(ctx, this.phase === 'wave' ? 'Enemies: ' + remaining : '— build phase —', enemiesX, 24, 14, '#cbd5e1', 'left');
     // Wave preview (next wave composition)
     const prev = this.wavePreview(this.waveIndex + 1);
     if (prev && this.phase === 'build') {

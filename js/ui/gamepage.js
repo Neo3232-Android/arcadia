@@ -66,6 +66,7 @@ export async function mountGame(id, ctx, query = new URLSearchParams()) {
           <button class="btn" type="button" data-touch="right">▶</button>
           <button class="btn btn-primary" type="button" data-touch="action1">A</button>
           <button class="btn" type="button" data-touch="action2">B</button>
+          <button class="btn" type="button" data-touch="action3">C</button>
         </div>
       </div>
       <aside class="side-panel" aria-label="Game panel">
@@ -234,6 +235,10 @@ export async function mountGame(id, ctx, query = new URLSearchParams()) {
     if (loop) { try { loop.stop(); } catch (e) { /* ignore */ } loop = null; }
     if (game) { try { game.destroy(); } catch (e) { /* ignore */ } game = null; }
     if (input) { try { input.destroy(); } catch (e) { /* ignore */ } input = null; }
+    // Remove the old canvas element — startRun() creates a fresh one, and
+    // leaving the old one in the wrap stacks canvases (title + game-over +
+    // new run) and hides the live run below the fold on phones.
+    if (canvas) { canvas.remove(); canvas = null; }
     paused = false;
     pauseBtn.textContent = '⏸ Pause';
   }

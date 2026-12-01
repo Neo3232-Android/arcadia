@@ -13,12 +13,17 @@ export function createLoop({ canvas, update, render, onFps }) {
   let fpsFrames = 0;
   let fpsTime = 0;
 
+  // Size the BACKING STORE only (w*dpr x h*dpr) and set the DPR transform.
+  // The DISPLAY size is owned by CSS (.canvas-wrap canvas { width: 100%;
+  // height: auto }) so the canvas keeps its aspect ratio at any container
+  // width. Setting inline pixel width/height here used to fight the CSS:
+  // on a ~360px phone, max-width capped the width but the inline 600px
+  // height stayed, squashing the playfield and pushing the touch controls
+  // below the fold — and it also overrode the :fullscreen sizing.
   function resize(w, h, dpr) {
     const d = dpr || window.devicePixelRatio || 1;
     canvas.width = Math.max(1, Math.round(w * d));
     canvas.height = Math.max(1, Math.round(h * d));
-    canvas.style.width = w + 'px';
-    canvas.style.height = h + 'px';
     const ctx = canvas.getContext('2d');
     ctx.setTransform(d, 0, 0, d, 0, 0);
     return ctx;

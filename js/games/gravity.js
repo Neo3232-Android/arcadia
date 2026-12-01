@@ -967,7 +967,12 @@ export default function createGame() {
     return S.input.actionPressed('pause') || S.input.pressed('Escape') || S.input.padPressed(9);
   }
   function confirmPressed() {
-    return S.input.actionPressed('confirm') || S.input.pressed('Enter') || S.input.padPressed(0);
+    // Touch: the shell's A button mirrors its bound key (action1) into the
+    // keyboard pressed set via input.touchButton, so actionPressed('action1')
+    // fires for a touch A tap; touchPressed('action1') covers the raw edge.
+    // (Keyboard KeyJ also confirms — J is the A-button key.)
+    return S.input.actionPressed('confirm') || S.input.pressed('Enter') || S.input.padPressed(0)
+      || S.input.actionPressed('action1') || S.input.touchPressed('action1');
   }
 
   // ---- physics ----
@@ -1347,6 +1352,44 @@ export default function createGame() {
     if (confirmPressed() || S.input.pressed('Escape') || S.input.pressed('KeyH')) { S.screen = 'title'; sfx('uiClick'); }
   }
 
+  // Title-screen layout, shared by drawTitle() and titleTap() so the tap
+  // map always matches the drawn grid. 3 worlds x 10 tiles + daily button.
+  function titleLayout() {
+    const cellW = 82, cellH = 52, gap = 8;
+    const gridW = 10 * cellW + 9 * gap;
+    const y0 = 158;
+    const rowH = cellH + 30;
+    return {
+      cellW, cellH, gap, rowH,
+      x0: (S.W - gridW) / 2,
+      y0,
+      daily: { x: S.W / 2 - 320, y: y0 + 3 * rowH + 6, w: 640, h: 44 },
+    };
+  }
+  // Tap (or click) on the title screen: select the tapped level tile or the
+  // daily button. Selecting does NOT start the level — the A button / Enter
+  // (confirmPressed) starts the selected one.
+  function titleTap(p) {
+    if (S.screen !== 'title') return;
+    const L = titleLayout();
+    const d = L.daily;
+    if (p.x >= d.x && p.x <= d.x + d.w && p.y >= d.y && p.y <= d.y + d.h) {
+      if (S.menuSel !== 30) { S.menuSel = 30; sfx('uiClick'); }
+      return;
+    }
+    for (let w = 0; w < 3; w++) {
+      for (let i = 0; i < 10; i++) {
+        const x = L.x0 + i * (L.cellW + L.gap);
+        const y = L.y0 + w * L.rowH;
+        if (p.x >= x && p.x <= x + L.cellW && p.y >= y && p.y <= y + L.cellH) {
+          const idx = w * 10 + i;
+          if (S.menuSel !== idx) { S.menuSel = idx; sfx('uiClick'); }
+          return;
+        }
+      }
+    }
+  }
+
   // ---- touch buttons (canvas listeners, removed in destroy) ----
   function layoutTouch() {
     const W = S.W, H = S.H;
@@ -1363,10 +1406,16 @@ export default function createGame() {
   function onTouchStart(e) {
     for (const t of e.changedTouches) {
       const p = touchPoint(e, t);
+      if (S.screen === 'title') { titleTap(p); continue; }
       for (const b of S.touchBtns) {
         if (Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 8) S.input.touchButton(b.name, true);
       }
     }
+  }
+  // Mouse click on the title screen selects the same tiles a touch tap does.
+  function onClick(e) {
+    if (S.screen !== 'title') return;
+    titleTap(touchPoint(e, e));
   }
   function onTouchEnd(e) {
     for (const t of e.changedTouches) {
@@ -1724,7 +1773,9 @@ export default function createGame() {
     ctx.font = '900 15px "Arial Black", system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    const name = `${lvl.world + 1}-${(lvl.index % 10) + 1} ${lvl.name}${lvl.modifier ? '  •  ' + DAILY_MOD_LABELS[lvl.modifier] : ''}`;
+    // The daily modifier is announced in the level-start banner ("DAILY:
+    // <label>"); appending it here can run into the centered timer.
+    const name = `${lvl.world + 1}-${(lvl.index % 10) + 1} ${lvl.name}`;
     ctx.fillText(name, 26, 30);
     ctx.textAlign = 'center';
     ctx.font = '900 20px "Arial Black", system-ui, sans-serif';
@@ -1833,20 +1884,17 @@ export default function createGame() {
     ctx.font = '700 13px system-ui, sans-serif';
     ctx.fillText('Arrows / A,D move  •  Space / J jump  •  L dash  •  K / F flip gravity  •  R restart  •  H help', S.W / 2, 132);
 
-    // Level grid: 3 worlds x 10.
-    const cellW = 82, cellH = 52, gap = 8;
-    const gridW = 10 * cellW + 9 * gap;
-    const x0 = (S.W - gridW) / 2;
-    const y0 = 158;
+    // Level grid: 3 worlds x 10 (geometry from titleLayout, shared with titleTap).
+    const { cellW, cellH, gap, x0, y0, rowH } = titleLayout();
     for (let w = 0; w < 3; w++) {
       ctx.fillStyle = WORLD_COLORS[w].accent;
       ctx.font = '900 14px "Arial Black", system-ui, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(`WORLD ${w + 1} — ${WORLD_NAMES[w].toUpperCase()}`, x0, y0 + w * (cellH + 30) - 8);
+      ctx.fillText(`WORLD ${w + 1} — ${WORLD_NAMES[w].toUpperCase()}`, x0, y0 + w * rowH - 8);
       for (let i = 0; i < 10; i++) {
         const idx = w * 10 + i;
         const x = x0 + i * (cellW + gap);
-        const y = y0 + w * (cellH + 30);
+        const y = y0 + w * rowH;
         const unlocked = idx < (S.blob.unlocked || 1);
         const sel = S.menuSel === idx;
         ctx.fillStyle = sel ? '#22d3ee' : (unlocked ? 'rgba(15,23,42,0.85)' : 'rgba(15,23,42,0.45)');
@@ -1870,10 +1918,10 @@ export default function createGame() {
       }
     }
     // Daily challenge button.
-    const dy = y0 + 3 * (cellH + 30) + 6;
+    const dy = titleLayout().daily.y;
     const selD = S.menuSel === 30;
     ctx.fillStyle = selD ? '#fbbf24' : 'rgba(15,23,42,0.85)';
-    roundRect(ctx, S.W / 2 - 190, dy, 380, 44, 12);
+    roundRect(ctx, S.W / 2 - 320, dy, 640, 44, 12);
     ctx.fill();
     ctx.strokeStyle = selD ? '#fff' : '#fbbf24';
     ctx.lineWidth = selD ? 3 : 2;
@@ -2061,6 +2109,7 @@ export default function createGame() {
         addListener(options.canvas, 'touchstart', onTouchStart, { passive: true });
         addListener(options.canvas, 'touchend', onTouchEnd, { passive: true });
         addListener(options.canvas, 'touchcancel', onTouchEnd, { passive: true });
+        addListener(options.canvas, 'click', onClick);
       }
       startMusic('gravity');
     },

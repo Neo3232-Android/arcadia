@@ -33,17 +33,17 @@ export const CHARACTERS = [
 export const STAGES = [
   { id: 1, name: 'Ashen Field', color: '#f97316', ground: '#191411',
     hazard: 'ember', hazardName: 'Ember Storms',
-    desc: 'Shamblers and crawlers drift through the ash.',
+    desc: 'Shamblers drift through the ash.',
     enemies: ['shambler', 'crawler', 'splitter'],
     boss: { name: 'Ashen Warden', hp: 2600, speed: 42, dmg: 20, r: 42, color: '#f97316' } },
   { id: 2, name: 'Sunken Hollow', color: '#4ade80', ground: '#101a14',
     hazard: 'pool', hazardName: 'Toxic Pools',
-    desc: 'Spitters and armored husks lurk in the damp dark.',
+    desc: 'Armored husks lurk in the dark.',
     enemies: ['crawler', 'spitter', 'husk', 'shambler'],
     boss: { name: 'Hollow Matriarch', hp: 4300, speed: 48, dmg: 24, r: 46, color: '#4ade80' } },
   { id: 3, name: 'The Hollow Gate', color: '#a78bfa', ground: '#14101d',
     hazard: 'dark', hazardName: 'Darkness Pulses',
-    desc: 'Wraiths and brutes guard the gate itself.',
+    desc: 'Wraiths guard the gate itself.',
     enemies: ['wraith', 'brute', 'spitter', 'husk', 'crawler'],
     boss: { name: 'The Gatekeeper', hp: 6200, speed: 54, dmg: 28, r: 50, color: '#a78bfa' } },
 ];
@@ -1539,17 +1539,18 @@ export default function createGame() {
       ctx.strokeStyle = sel ? st.color : '#334155';
       ctx.lineWidth = sel ? 3 : 1.5;
       ctx.beginPath();
-      if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, cw, 96, 12); else ctx.rect(x, y, cw, 96);
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, cw, 108, 12); else ctx.rect(x, y, cw, 108);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = st.color;
       ctx.font = '900 15px "Arial Black", system-ui, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(st.name + (sel ? '  ★' : ''), x + 14, y + 24);
+      ctx.fillText(st.name + (sel ? '  ★' : ''), x + 14, y + 22);
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '12px system-ui, sans-serif';
-      ctx.fillText(unlocked ? st.desc : '🔒 Defeat the previous stage boss', x + 14, y + 48, cw - 28);
-      ctx.fillText('Hazard: ' + st.hazardName + '  ·  Boss: ' + st.boss.name, x + 14, y + 72, cw - 28);
-      if (unlocked) S._clickables.push({ x, y, w: cw, h: 96, fn: () => { S.stage = st; sfx('uiClick'); } });
+      ctx.fillText(unlocked ? st.desc : '🔒 Defeat the previous stage boss', x + 14, y + 44, cw - 28);
+      ctx.fillText('Hazard: ' + st.hazardName, x + 14, y + 66, cw - 28);
+      ctx.fillText('Boss: ' + st.boss.name, x + 14, y + 88, cw - 28);
+      if (unlocked) S._clickables.push({ x, y, w: cw, h: 108, fn: () => { S.stage = st; sfx('uiClick'); } });
     });
     // Difficulty + start.
     ctx.fillStyle = '#94a3b8';

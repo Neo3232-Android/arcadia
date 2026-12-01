@@ -26,7 +26,7 @@ const DIFF = {
 
 function freshMods() {
   return {
-    speedMult: 1, scoreMult: 1, growth: 1, goldenChance: 0.06, bombChance: 0,
+    speedMult: 1, scoreMult: 1, growth: 1, goldenChance: 0.06, bombChance: 0.08,
     magnetRadius: 0, ghost: false, dash: false, dashCdMax: 5, shed: false,
     slowmo: false, shieldMax: 0, comboWindow: 3, foodBonus: 2, twinHead: false,
     tailArmor: false, phaseCharges: 0, mirror: false, secondWind: false,
@@ -131,10 +131,12 @@ export default function createGame() {
   let _musicOn = false;
 
   // UI state
-  let screen = 'title'; // title | howto | playing | draft | paused | gameover
+  let screen = 'title'; // title | howto | countdown | playing | draft | paused | gameover
   let screenBeforePause = 'playing';
   let time = 0;
   let durationSec = 0;
+  let countdownT = 0; // seconds left in the 3-2-1 opening countdown
+  let runPlaySec = 0; // seconds of active play this run (opening speed ramp)
   let flash = 0; // hit-flash timer
   let banner = null; // { text, sub, t, dur }
   let titlePulse = 0;
@@ -173,18 +175,22 @@ export default function createGame() {
     };
   }
   function levelTarget(level) {
-    let t = Math.round((80 + level * 60) * diffCfg.targetMult);
+    let t = Math.round((60 + level * 60) * diffCfg.targetMult);
     if (level > 10) t = Math.round(t * (1 + (level - 10) * 0.05)); // ascension
     return t;
   }
   function foodTargetCount() {
-    let n = 3 + Math.min(S.level, 5) + S.mods.orbRain;
+    let n = 4 + Math.min(S.level, 5) + S.mods.orbRain;
     if (S.level > 10) n -= 1; // ascension: less food
     return Math.max(2, n);
   }
   function baseSpeed() {
     let sp = diffCfg.speed * S.mods.speedMult;
+    sp *= 1 + (S.level - 1) * 0.02; // gentle ramp: +2% per level
     if (S.level > 10) sp *= 1 + (S.level - 10) * 0.03; // ascension
+    // Opening ramp: the first 6s of a run start at 55% speed so a new
+    // player can react before the snake is at full pace.
+    sp *= 0.55 + 0.45 * Math.min(1, runPlaySec / 6);
     return Math.min(sp, 16);
   }
   function skin() { return SKINS[skinId] || SKINS.default; }
@@ -273,15 +279,28 @@ export default function createGame() {
   function startRun() {
     seed = opts.seed !== undefined && opts.seed !== null ? String(opts.seed) : ('serpent-' + Math.floor(Math.random() * 1e9));
     rng = opts.rng || makeRng(hashSeed(seed));
+    // Full reset: every run (including PLAY AGAIN on the same instance)
+    // starts from a clean slate — stale timers/flags from a previous run
+    // must not leak in.
     durationSec = 0;
+    runPlaySec = 0;
+    countdownT = 2.4; // 3-2-1 at 0.8s per number
+    flash = 0;
+    banner = null;
+    draftOptions = [];
+    draftIndex = 0;
     newBest = false;
     runOver = false;
+    screenBeforePause = 'playing';
     startTime = time;
     setupLevel(1, false);
-    screen = 'playing';
+    // Spawn protection: one shield charge for the opening level, so the
+    // first wall/tail hit bounces the snake back instead of ending the run.
+    // It does not refill (shieldMax stays 0 without perks), so it is gone
+    // from level 2 onward.
+    S.shield = 1;
+    screen = 'countdown';
     musicStart('serpent');
-    sfx('go');
-    banner = { text: 'LEVEL 1', sub: 'Eat orbs — reach ' + S.target + ' points to clear', t: 0, dur: 2.2 };
     emit('runStart', { seed, difficulty });
   }
 
@@ -329,7 +348,11 @@ export default function createGame() {
     particles.text(head.x, head.y - 20, 'LEVEL CLEAR +' + bonus, { color: '#fbbf24', size: 22 });
     sfx('victory');
     emit('levelClear', { level: S.level, score: S.score });
-    try { if (opts.callbacks && opts.callbacks.onVictory) opts.callbacks.onVictory(getRunSummary()); } catch (e) { /* noop */ }
+    // NOTE: do NOT call callbacks.onVictory here — the shell treats
+    // onVictory as the end of the whole run (it stops the loop and shows
+    // the run summary). Clearing a level just opens the perk draft; the
+    // run only ends on death (onGameOver). Calling onVictory here made
+    // level 1 unpassable in the shell.
     draftPerks();
   }
 
@@ -613,7 +636,20 @@ export default function createGame() {
     }
     b.body.unshift({ x: nx, y: ny });
     const fi = S.food.findIndex((f) => f.x === nx && f.y === ny);
-    if (fi >= 0) { S.food.splice(fi, 1); spawnFood(); }
+    if (fi >= 0) {
+      const eaten = S.food[fi];
+      S.food.splice(fi, 1);
+      if (eaten.type === 'bomb') {
+        // The rival swallowed a live bomb orb — it hurts. This is the
+        // baseline boss weapon: bombs spawn from the start (8% of orbs),
+        // so the boss is beatable even without dash/shed perks.
+        const bp = cellToPx(nx, ny);
+        particles.burst(bp.x, bp.y, { count: 18, color: ['#f87171', '#fb923c', '#fff'], speed: 220, life: 0.7 });
+        damageBoss(1, 'bomb-eaten');
+        if (!S.boss) return; // boss died -> level cleared, draft is up
+      }
+      spawnFood();
+    }
     else b.body.pop();
     // Rival eats orbs to grow; keep its length bounded.
     if (b.body.length > 12) b.body.pop();
@@ -639,6 +675,7 @@ export default function createGame() {
   // ------------------------------------------------------------ update ----
   function updatePlaying(dt) {
     durationSec += dt;
+    runPlaySec += dt;
     if (S.comboTimer > 0) {
       S.comboTimer -= dt;
       if (S.comboTimer <= 0) {
@@ -769,7 +806,7 @@ export default function createGame() {
     if (S) unlockSkins();
   }
   function pauseGame() {
-    if (screen !== 'playing' && screen !== 'draft') return;
+    if (screen !== 'playing' && screen !== 'draft' && screen !== 'countdown') return;
     screenBeforePause = screen;
     screen = 'paused';
     duck(0.3);
@@ -982,7 +1019,19 @@ export default function createGame() {
     rr(bx, by, bw, 12, 6); ctx.fill();
     ctx.fillStyle = S.isBoss ? '#f87171' : '#a3e635';
     if (prog > 0) { rr(bx, by, bw * prog, 12, 6); ctx.fill(); }
-    text(S.isBoss ? 'DEFEAT THE RIVAL' : ('TARGET ' + S.levelScore + ' / ' + S.target), bx + bw / 2, by + 6, 10, '#0f172a');
+    // Target label: white with a dark outline so it reads on both the dark
+    // track (early level) and the bright fill (nearly cleared).
+    {
+      const label = S.isBoss ? 'DEFEAT THE RIVAL' : ('TARGET ' + S.levelScore + ' / ' + S.target);
+      ctx.save();
+      ctx.font = '900 10px Arial Black, system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+      ctx.strokeText(label, bx + bw / 2, by + 6);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(label, bx + bw / 2, by + 6);
+      ctx.restore();
+    }
     // Combo.
     if (S.combo >= 2) {
       text('COMBO x' + S.combo, W / 2, 22, 18, S.combo >= 5 ? '#fbbf24' : '#a3e635');
@@ -1056,6 +1105,29 @@ export default function createGame() {
     ctx.shadowBlur = 0;
     text(banner.sub, 0, 30, 14, '#e2e8f0');
     ctx.restore();
+  }
+
+  function drawCountdown() {
+    drawArena();
+    drawWalls();
+    drawPortals();
+    drawFood();
+    drawDecoys();
+    drawBoss();
+    drawSnake();
+    drawHUD();
+    ctx.save();
+    ctx.fillStyle = 'rgba(3,6,16,0.45)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+    const n = Math.max(1, Math.ceil(countdownT / 0.8));
+    text('GET READY', W / 2, H * 0.30, 22, '#94a3b8');
+    ctx.save();
+    ctx.shadowColor = '#22d3ee'; ctx.shadowBlur = 26;
+    text(String(n), W / 2, H * 0.5, 92, '#22d3ee');
+    ctx.restore();
+    text('Steer with WASD / Arrows / Stick — your first hit is free (shield)', W / 2, H * 0.5 + 82, 14, '#cbd5e1');
+    text('Press Enter to skip', W / 2, H * 0.5 + 108, 12, '#64748b');
   }
 
   function drawTitle() {
@@ -1303,7 +1375,7 @@ export default function createGame() {
       const input = opts.input;
       // Global pause toggle.
       if (input && (input.actionPressed('pause') || input.pressed('Escape') || input.pressed('KeyP'))) {
-        if (screen === 'playing' || screen === 'draft') pauseGame();
+        if (screen === 'playing' || screen === 'draft' || screen === 'countdown') pauseGame();
         else if (screen === 'paused') resumeGame();
         else if (screen === 'howto') screen = 'title';
       }
@@ -1314,6 +1386,21 @@ export default function createGame() {
         else if (input && (input.pressed('ArrowRight') || input.pressed('KeyD'))) cycleSkin(1);
       } else if (screen === 'howto') {
         if (input && (input.actionPressed('confirm') || input.pressed('Enter') || input.pressed('Space'))) { sfx('uiBack'); screen = 'title'; }
+      } else if (screen === 'countdown') {
+        countdownT -= dt;
+        // Pre-steer: the player can choose the opening direction during
+        // the countdown; it applies on the first step of play.
+        if (input) {
+          const ax = input.axisX(), ay = input.axisY();
+          if (Math.abs(ax) > Math.abs(ay) && Math.abs(ax) > 0.35) S.queuedDir = { x: Math.sign(ax), y: 0 };
+          else if (Math.abs(ay) > 0.35) S.queuedDir = { x: 0, y: Math.sign(ay) };
+          if (input.actionPressed('confirm') || input.pressed('Enter') || input.pressed('Space')) countdownT = 0;
+        }
+        if (countdownT <= 0) {
+          screen = 'playing';
+          banner = { text: 'GO!', sub: 'Level 1 — reach ' + S.target + ' points', t: 0, dur: 0.9 };
+          sfx('go');
+        }
       } else if (screen === 'playing') {
         updatePlaying(dt);
       } else if (screen === 'draft') {
@@ -1340,6 +1427,7 @@ export default function createGame() {
       ui = {};
       if (screen === 'title') drawTitle();
       else if (screen === 'howto') drawHowto();
+      else if (screen === 'countdown') drawCountdown();
       else if (screen === 'draft') drawDraft();
       else if (screen === 'paused') drawPaused();
       else if (screen === 'gameover') drawGameOver();
@@ -1369,7 +1457,7 @@ export default function createGame() {
     },
 
     pause() {
-      if (screen === 'playing' || screen === 'draft') {
+      if (screen === 'playing' || screen === 'draft' || screen === 'countdown') {
         screenBeforePause = screen;
         screen = 'paused';
         duck(0.3);
