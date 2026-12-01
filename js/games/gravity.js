@@ -791,6 +791,7 @@ export default function createGame() {
       onGround: false, coyote: 0, buffer: 0, dashLeft: 1, dashT: 0, dashDir: 1,
       wallDir: 0, wallSlide: false, gravityDir: S.gravityDir, facing: 1,
       squashX: 1, squashY: 1, dustT: 0, standPlat: null, dead: false,
+      jumpAge: 0,
     };
   }
 
@@ -1095,7 +1096,7 @@ export default function createGame() {
     if (p.buffer > 0) {
       if (p.onGround || p.coyote > 0) {
         p.vy = -JUMP_V * S.gravityDir;
-        p.onGround = false; p.coyote = 0; p.buffer = 0;
+        p.onGround = false; p.coyote = 0; p.buffer = 0; p.jumpAge = 0;
         sfx('jump');
         S.particles.burst(p.x + p.w / 2, p.y + (S.gravityDir === 1 ? p.h : 0), { count: 6, color: '#ffffff', speed: 60, life: 0.35, size: 2 });
         p.squashX = 0.75; p.squashY = 1.25;
@@ -1103,13 +1104,17 @@ export default function createGame() {
         p.vy = -JUMP_V * 0.92 * S.gravityDir;
         p.vx = -p.wallDir * MOVE * 1.1;
         p.facing = -p.wallDir;
-        p.buffer = 0;
+        p.buffer = 0; p.jumpAge = 0;
         sfx('jump');
         S.particles.burst(p.x + p.w / 2, p.y + p.h / 2, { count: 8, color: '#22d3ee', speed: 90, life: 0.4, size: 2 });
       }
     }
+    // Time since this jump started: the release cut below only kicks in
+    // after 0.12s of rise, so a quick tap still clears a real jump
+    // (~76px) instead of a ~22px hop that could not clear any obstacle.
+    if (p.onGround) p.jumpAge = 0; else p.jumpAge += dt;
     // Variable jump height: releasing jump cuts upward velocity.
-    if (!jumpHeld() && p.vy * S.gravityDir < 0) p.vy *= (1 - Math.min(1, dt * 14));
+    if (!jumpHeld() && p.jumpAge > 0.12 && p.vy * S.gravityDir < 0) p.vy *= (1 - Math.min(1, dt * 14));
 
     // Air dash (1 per airtime).
     if (dashPressed() && dashAllowed && p.dashLeft > 0 && p.dashT <= 0) {
