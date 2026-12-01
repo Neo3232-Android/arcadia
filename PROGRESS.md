@@ -75,7 +75,7 @@ Last updated: 2026-12-01 ~03:45 EET (verification complete; browser QA + deliver
   - ROOT CAUSE: variable jump height — `if (!jumpHeld() && p.vy * gravityDir < 0) p.vy *= (1 - min(1, dt*14))` cuts upward velocity 23% per frame from the very first frame the button is released. A tap lasts ~50-100ms, so the jump is killed almost immediately. Design intent (hold = higher jump) is fine; a tap must still clear a real jump.
 - Fix (js/games/gravity.js only): new `jumpAge` field on the player (reset on every jump trigger, increments while airborne); the release cut now applies only after `p.jumpAge > 0.12` (0.12s of guaranteed rise). A tap now jumps ~82 logical px (was ~22px, 3.7x), a hold still reaches the full ~127px.
 - Verified in the real browser after the fix: tap on shell A → character 63 device px up at 180ms, landed by 580ms; tap on in-canvas JUMP → same arc; D-pad hold still moves right. Syntax 35/35, headless 86/86, balance 122/122, 0 warnings.
-- Committed + pushed (pending); Pages build to verify live.
+- Committed + pushed (7a5d2ea); Pages live 200, jumpAge present in live gravity.js.
 
 ## Verification log (coordinator, 2026-12-01 ~03:30-03:45 EET)
 - `node tests/headless.js` — 86 passed, 0 failed. One failure found during development was a wrong test expectation (levelFor(100000) is level 62, not 100; curve verified: L100 needs 252450 XP total), fixed in the test, not the engine.
