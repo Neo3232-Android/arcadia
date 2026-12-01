@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="ARCADIA — a static, offline arcade portal with 10 original games, progression, seasons and achievements.">
+<title>ARCADIA — Play. Earn. Unlock.</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/games.css">
+</head>
+<body>
+<header class="site-header" role="banner">
+  <a class="logo" href="#/" aria-label="ARCADIA home">ARCADIA</a>
+  <nav class="main-nav" aria-label="Main navigation">
+    <a href="#/" data-nav="home">Games</a>
+    <a href="#/profile" data-nav="profile">Profile</a>
+    <a href="#/shop" data-nav="shop">Shop</a>
+    <a href="#/season" data-nav="season">Season</a>
+    <a href="#/achievements" data-nav="achievements">Achievements</a>
+    <a href="#/stats" data-nav="stats">Stats</a>
+    <a href="#/settings" data-nav="settings">Settings</a>
+  </nav>
+  <div class="header-meta">
+    <span class="shards" id="shards-balance" title="Shards — spend them in the Shop" aria-label="Shard balance">◆ 0</span>
+    <span class="level-badge" id="level-badge" title="Your level">Lv 1</span>
+    <div class="mini-audio" role="group" aria-label="Audio controls">
+      <button id="audio-toggle" class="icon-btn" type="button" aria-label="Play or pause music" aria-pressed="false">▶</button>
+      <input id="audio-volume" class="vol-slider" type="range" min="0" max="100" value="70" aria-label="Music volume">
+    </div>
+  </div>
+</header>
+
+<main id="outlet" tabindex="-1" aria-live="polite"></main>
+
+<footer class="site-footer">
+  <span>ARCADIA — 10 original games. Fully offline. No accounts, no ads, no real money.</span>
+  <span class="footer-note">Progress is saved locally in your browser.</span>
+</footer>
+
+<div id="audio-unlock" class="audio-unlock" role="dialog" aria-modal="true" aria-label="Enable audio">
+  <div class="audio-unlock-card">
+    <h1>ARCADIA</h1>
+    <p>Ten games. One arcade. Sound on?</p>
+    <button id="unlock-audio" class="btn btn-primary btn-lg" type="button">Enter ARCADIA — Enable Sound</button>
+    <button id="unlock-muted" class="btn btn-ghost" type="button">Enter muted</button>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

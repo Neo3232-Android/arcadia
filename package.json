@@ -1,0 +1,1 @@
+{"description":"ARCADIA — a static offline 10-game arcade portal. No build step; open index.html or serve the folder. Node is used only for headless tests.","name":"arcadia","private":true,"scripts":{"test":"node tests/headless.js && node tests/balance.js"},"type":"module","version":"1.0.0"}
